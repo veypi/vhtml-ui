@@ -36,6 +36,43 @@
     pointer-events: auto;
   }
 
+  .v-tooltip-content[popover] {
+    inset: auto;
+    margin: 0;
+    border: 0;
+  }
+
+  @supports (anchor-name: --v-tooltip-anchor) {
+    .v-tooltip {
+      anchor-name: --v-tooltip-anchor;
+    }
+
+    .v-tooltip-content[popover] {
+      position-anchor: --v-tooltip-anchor;
+      position-try-fallbacks: flip-block, flip-inline;
+    }
+
+    .v-tooltip-content[popover][data-placement='top'] {
+      bottom: calc(anchor(top) + 8px);
+      left: anchor(center);
+    }
+
+    .v-tooltip-content[popover][data-placement='bottom'] {
+      top: calc(anchor(bottom) + 8px);
+      left: anchor(center);
+    }
+
+    .v-tooltip-content[popover][data-placement='left'] {
+      right: calc(anchor(left) + 8px);
+      top: anchor(center);
+    }
+
+    .v-tooltip-content[popover][data-placement='right'] {
+      left: calc(anchor(right) + 8px);
+      top: anchor(center);
+    }
+  }
+
   /* 箭头 */
   .v-tooltip-content::after {
     content: '';
@@ -118,7 +155,7 @@
 <body>
   <span class="v-tooltip" @mouseenter="onEnter" @mouseleave="onLeave" @click="onClick" @outerclick="handleOuter">
     <vslot></vslot>
-    <span class="v-tooltip-content" :class="{ 'is-visible': visible }" :data-placement="placement">
+    <span class="v-tooltip-content" role="tooltip" :class="{ 'is-visible': visible }" :data-placement="placement" @toggle="handleToggle">
       {{ content }}
     </span>
   </span>
@@ -130,28 +167,49 @@
   delay = 100;       // hover 触发延迟 ms
 
   visible = false;
+  nativePopover = false;
   hoverTimer = null;
+
+  setVisible = (value) => {
+    visible = value;
+    const tooltip = $node?.querySelector('.v-tooltip-content');
+    if (!nativePopover || !tooltip) return;
+    if (value && !tooltip.matches(':popover-open')) tooltip.showPopover();
+    if (!value && tooltip.matches(':popover-open')) tooltip.hidePopover();
+  }
+
+  handleToggle = (event) => {
+    visible = event.newState === 'open';
+  }
 
   onEnter = () => {
     if (trigger !== 'hover') return;
     clearTimeout(hoverTimer);
-    hoverTimer = setTimeout(() => { visible = true; }, delay);
+    hoverTimer = setTimeout(() => setVisible(true), delay);
   }
 
   onLeave = () => {
     if (trigger !== 'hover') return;
     clearTimeout(hoverTimer);
-    visible = false;
+    setVisible(false);
   }
 
   onClick = () => {
     if (trigger !== 'click') return;
-    visible = !visible;
+    setVisible(!visible);
   }
 
   handleOuter = () => {
-    if (trigger === 'click') visible = false;
+    if (!nativePopover && trigger === 'click') setVisible(false);
   }
+</script>
+<script>
+  const tooltip = $node.querySelector('.v-tooltip-content');
+  nativePopover =
+    typeof tooltip.showPopover === 'function' &&
+    typeof CSS !== 'undefined' &&
+    CSS.supports('anchor-name', '--v-tooltip-anchor');
+  if (nativePopover) tooltip.setAttribute('popover', 'auto');
 </script>
 <script dispose>
   clearTimeout(hoverTimer);

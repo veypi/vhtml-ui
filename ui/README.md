@@ -521,7 +521,7 @@ vhtml 有两类事件，**父组件拿参数的方式不一样**：
 
 ## Tooltip 文字提示
 
-悬停或点击触发的气泡提示。
+悬停或点击触发的气泡提示。支持原生 Popover + Anchor Positioning 时使用 top-layer 和碰撞翻转，并保留 hover delay 与旧浏览器回退。
 
 ### 基础用法
 

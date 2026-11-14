@@ -5,6 +5,8 @@
 
 ## 未发布
 
+- **tooltip 采用原生 Popover + Anchor Positioning**：保留 click/hover、delay 与四方向 API，
+  支持时获得 top-layer、Esc/light dismiss 和碰撞翻转，旧浏览器沿用原浮层。
 - **dropdown 采用原生 Popover + Anchor Positioning**：菜单获得 top-layer、light dismiss、Esc
   与碰撞翻转；items、command 和四种 placement 不变，旧浏览器保留 absolute + outerclick。
 - **popover 采用原生 Popover + Anchor Positioning**：支持时获得 top-layer、light dismiss 与
