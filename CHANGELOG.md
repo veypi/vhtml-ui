@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **原生浮层视觉修正**：compact dialog 显式清除 border；popover / dropdown / tooltip 的原生
+  浮层使用 `overflow: visible`，避免 UA `overflow:auto` 把外置箭头变成滚动条；btn 移除与全局
+  设计约定冲突的 `:focus-visible` 外扩双层阴影。
 - **input 接入原生表单状态**：基础控件补 `name` 与 `opts.autocomplete`，校验样式使用
   `:user-invalid` / 必填 `:user-valid`；textarea 支持 `field-sizing: content`，不支持的浏览器
   保持 rows + 手动 resize。
