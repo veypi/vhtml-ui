@@ -3,6 +3,12 @@
 版本以 git tag（`vX.Y.Z`）为准，遵循 SemVer。本文只记录已完成变更，未来计划写入
 `docs/development/todo.md`。
 
+## 未发布
+
+- **dialog 改用原生 `<dialog>`**：`showModal()` 提供 top-layer、焦点圈定、Esc 和焦点恢复，
+  移除自建 overlay、teleport 与全局 Esc 监听；保留 `v:visible`、`v-close`、定位、compact、
+  遮罩点击和滚动锁行为。
+
 ## 0.1.8 — 2026-11-12
 
 - **修复 `v-html` 用在非 div 上导致内容不渲染**：vhtml 的 `v-html` 只在 `<div>` 上生效，写成

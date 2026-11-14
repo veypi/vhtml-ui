@@ -6,42 +6,37 @@
     <title>Dialog</title>
   </head>
   <style>
-    .v-dialog-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-color: color-mix(
-        in srgb,
-        var(--v-text-color) 38%,
-        transparent
-      );
-      z-index: var(--v-z-modal, 1000);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .v-dialog-overlay--positioned {
-      display: block;
-    }
-
-    .v-dialog-overlay--positioned .v-dialog {
-      position: absolute;
-    }
-
     .v-dialog {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      padding: 0;
       background-color: var(--v-bg-color);
+      color: var(--v-text-color);
       border: 1px solid var(--v-border-color);
       border-radius: var(--v-radius-lg);
       box-shadow: var(--v-shadow-lg);
-      display: flex;
       flex-direction: column;
       max-width: 90vw;
       max-height: 85vh;
+    }
+
+    .v-dialog[open] {
+      display: flex;
       animation: v-dialog-fade-in 160ms ease-out;
-      position: relative;
+    }
+
+    .v-dialog::backdrop {
+      background: var(
+        --v-dialog-background,
+        color-mix(in srgb, var(--v-text-color) 38%, transparent)
+      );
+    }
+
+    .v-dialog--positioned {
+      right: auto;
+      bottom: auto;
+      margin: 0;
     }
 
     @keyframes v-dialog-fade-in {
@@ -106,8 +101,7 @@
     }
 
     /* 无投影内容时隐藏 footer 栏：vhtml 的 outlet 元素常驻 DOM，空投影只剩
-       空白文本节点，:not(:has(*)) 精确区分（2026-10-20：否则空 footer 的
-       padding+border-top 会渲染成一条空栏）。 */
+       空白文本节点，:not(:has(*)) 精确区分。 */
     .v-dialog-footer:not(:has(*)) {
       display: none;
     }
@@ -118,6 +112,10 @@
       box-shadow: none;
       max-width: none;
       max-height: none;
+      animation: none;
+    }
+
+    .v-dialog--compact[open] {
       animation: none;
     }
 
@@ -151,43 +149,32 @@
   </style>
 
   <body>
-    <!--
-      懒创建：v-if="opened" 保证未打开过的对话框零 DOM 驻留（只有注释标记）；
-      首次 visible=true 时才编译 overlay 并 teleport 到 body，之后用 v-show 切换。
-      列表场景（如每条消息一个灯箱）下，未打开的对话框不再常驻 document.body。
-    -->
-    <div
+    <!-- 懒创建；showModal 提供 top-layer、焦点圈定、Esc 和焦点恢复。 -->
+    <dialog
       v-if="opened"
-      v-show="visible"
-      class="v-dialog-overlay"
+      class="v-dialog"
       :class="{
-        'v-dialog-overlay--compact': compact,
-        'v-dialog-overlay--positioned': hasPosition(),
+        'v-dialog--compact': compact,
+        'v-dialog--positioned': hasPosition(),
       }"
-      @click="handleOverlayClick"
-      :style="{ backgroundColor: background }"
+      :style="dialogStyle()"
+      @click="handleBackdropClick"
+      @cancel.prevent="handleClose"
     >
-      <div
-        class="v-dialog"
-        :class="{ 'v-dialog--compact': compact }"
-        :style="dialogStyle()"
-        @click="stopProp"
-      >
-        <vslot v-if="!compact" name="title" class="v-dialog-header">
-          <span class="v-dialog-title">{{ title }}</span>
-          <button v-if="showClose" class="v-dialog-close" @click="handleClose">×</button>
-        </vslot>
+      <vslot v-if="!compact" name="title" class="v-dialog-header">
+        <span class="v-dialog-title">{{ title }}</span>
+        <button v-if="showClose" class="v-dialog-close" @click="handleClose">×</button>
+      </vslot>
 
-        <vslot
-          class="v-dialog-body"
-          :class="{ 'v-dialog-body--compact': compact }"
-        ></vslot>
+      <vslot
+        class="v-dialog-body"
+        :class="{ 'v-dialog-body--compact': compact }"
+      ></vslot>
 
-        <vslot v-if="!compact" class="v-dialog-footer" name="footer"> </vslot>
+      <vslot v-if="!compact" class="v-dialog-footer" name="footer"> </vslot>
 
-        <button v-if="compact && showClose" class="v-dialog-close--compact" @click="handleClose">×</button>
-      </div>
-    </div>
+      <button v-if="compact && showClose" class="v-dialog-close--compact" @click="handleClose">×</button>
+    </dialog>
   </body>
   <script setup>
     visible = false;
@@ -212,7 +199,7 @@
       return positionValue(position.x) !== null && positionValue(position.y) !== null;
     };
     dialogStyle = () => {
-      const style = {};
+      const style = { "--v-dialog-background": background };
       if (!compact) style.width = width;
       if (hasPosition()) {
         style.left = positionValue(position.x);
@@ -226,84 +213,65 @@
       $emit("v-close");
     };
 
-    handleOverlayClick = () => {
-      if (closeOnClickModal) {
-        handleClose();
-      }
+    // 原生 backdrop 的点击目标也是 dialog，按边框矩形区分内容点击。
+    handleBackdropClick = (event) => {
+      if (!closeOnClickModal || event.target !== event.currentTarget) return;
+      const dialog = event.currentTarget;
+      const rect = dialog.getBoundingClientRect();
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+      if (!inside) handleClose();
     };
 
-    stopProp = (e) => {
-      e.stopPropagation();
-    };
-    // opened 驱动 v-if 懒创建；overlayEl/teleported 记录 teleport 状态
     opened = false;
-    overlayEl = null;
-    teleported = false;
+    dialogEl = null;
     prevOverflow = "";
     scrollLocked = false;
-    onKeydown = null;
   </script>
 
   <script>
-    // Esc 关闭与 body 滚动锁：仅 visible 期间生效
-    onKeydown = (e) => {
-      if (e.key === "Escape" && visible) handleClose();
-    };
-
-    ensureOverlayAttached = () => {
-      if (teleported) return true;
-      overlayEl = $node.querySelector(".v-dialog-overlay");
-      if (overlayEl) {
-        document.body.appendChild(overlayEl);
-        teleported = true;
-        return true;
-      }
-      return false;
-    };
-
     openDialog = () => {
       if (!opened) opened = true;
-      // v-if 分支在响应式冲刷期插入并编译，短轮询等待其出现后再 teleport
       let tries = 0;
-      const tryAttach = () => {
+      const tryOpen = () => {
         if (!visible) return;
-        if (ensureOverlayAttached()) {
+        dialogEl = $node.querySelector(".v-dialog");
+        if (dialogEl) {
+          if (!dialogEl.open) dialogEl.showModal();
           if (lockScroll && !scrollLocked) {
             prevOverflow = document.body.style.overflow;
             document.body.style.overflow = "hidden";
             scrollLocked = true;
           }
-          document.addEventListener("keydown", onKeydown);
         } else if (++tries < 10) {
-          $scope.setTimeout(tryAttach, 16);
+          $scope.setTimeout(tryOpen, 16);
         }
       };
-      $scope.setTimeout(tryAttach, 0);
+      $scope.setTimeout(tryOpen, 0);
     };
 
     closeDialog = () => {
+      if (dialogEl?.open) dialogEl.close();
       if (scrollLocked) {
         document.body.style.overflow = prevOverflow || "";
         scrollLocked = false;
       }
-      document.removeEventListener("keydown", onKeydown);
     };
 
     $watch(
       () => $data.visible,
-      (v) => {
-        if (v) openDialog();
+      (value) => {
+        if (value) openDialog();
         else closeDialog();
       }
     );
-    // 挂载即可见的边界场景
     if (visible) openDialog();
   </script>
 
   <script dispose>
     closeDialog();
-    if (overlayEl && overlayEl.parentNode === document.body) {
-      document.body.removeChild(overlayEl);
-    }
   </script>
 </html>
