@@ -35,6 +35,11 @@
     pointer-events: auto;
   }
 
+  .v-popover-panel[popover] {
+    inset: auto;
+    margin: 0;
+  }
+
   .v-popover-title {
     padding: 10px 14px;
     font-weight: var(--v-font-weight-bold);
@@ -135,6 +140,37 @@
     border-right: none;
   }
 
+  @supports (anchor-name: --v-popover-anchor) {
+    .v-popover {
+      anchor-name: --v-popover-anchor;
+    }
+
+    .v-popover-panel[popover] {
+      position-anchor: --v-popover-anchor;
+      position-try-fallbacks: flip-block, flip-inline;
+    }
+
+    .v-popover-panel[popover][data-placement='top'] {
+      bottom: calc(anchor(top) + 8px);
+      left: anchor(center);
+    }
+
+    .v-popover-panel[popover][data-placement='bottom'] {
+      top: calc(anchor(bottom) + 8px);
+      left: anchor(center);
+    }
+
+    .v-popover-panel[popover][data-placement='left'] {
+      right: calc(anchor(left) + 8px);
+      top: anchor(center);
+    }
+
+    .v-popover-panel[popover][data-placement='right'] {
+      left: calc(anchor(right) + 8px);
+      top: anchor(center);
+    }
+  }
+
   vslot {
     display: contents;
   }
@@ -143,7 +179,7 @@
 <body>
   <span class="v-popover" @mouseenter="onEnter" @mouseleave="onLeave" @click="onClick" @outerclick="handleOuter">
     <vslot></vslot>
-    <div class="v-popover-panel" :class="{ 'is-visible': visible }" :data-placement="placement">
+    <div class="v-popover-panel" :class="{ 'is-visible': visible }" :data-placement="placement" @toggle="handleToggle">
       <div class="v-popover-title">{{ title }}</div>
       <div class="v-popover-body">
         <vslot name="content">{{ content }}</vslot>
@@ -158,22 +194,44 @@
   trigger = 'click'; // click | hover
 
   visible = false;
+  nativePopover = false;
+
+  setVisible = (value) => {
+    visible = value;
+    const panel = $node?.querySelector('.v-popover-panel');
+    if (!nativePopover || !panel) return;
+    if (value && !panel.matches(':popover-open')) panel.showPopover();
+    if (!value && panel.matches(':popover-open')) panel.hidePopover();
+  }
+
+  handleToggle = (event) => {
+    visible = event.newState === 'open';
+  }
 
   onEnter = () => {
-    if (trigger === 'hover') visible = true;
+    if (trigger === 'hover') setVisible(true);
   }
 
   onLeave = () => {
-    if (trigger === 'hover') visible = false;
+    if (trigger === 'hover') setVisible(false);
   }
 
   onClick = () => {
-    if (trigger === 'click') visible = !visible;
+    if (trigger === 'click') setVisible(!visible);
   }
 
   handleOuter = () => {
-    if (trigger === 'click') visible = false;
+    if (!nativePopover && trigger === 'click') setVisible(false);
   }
+</script>
+
+<script>
+  const panel = $node.querySelector('.v-popover-panel');
+  nativePopover =
+    typeof panel.showPopover === 'function' &&
+    typeof CSS !== 'undefined' &&
+    CSS.supports('anchor-name', '--v-popover-anchor');
+  if (nativePopover) panel.setAttribute('popover', 'auto');
 </script>
 
 </html>

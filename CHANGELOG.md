@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **popover 采用原生 Popover + Anchor Positioning**：支持时获得 top-layer、light dismiss 与
+  `flip-block` / `flip-inline` 碰撞翻转；不支持锚点定位时保留 absolute + outerclick 回退，
+  `click` / `hover` 和 placement API 不变。
 - **dialog 改用原生 `<dialog>`**：`showModal()` 提供 top-layer、焦点圈定、Esc 和焦点恢复，
   移除自建 overlay、teleport 与全局 Esc 监听；保留 `v:visible`、`v-close`、定位、compact、
   遮罩点击和滚动锁行为。

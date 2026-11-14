@@ -676,7 +676,7 @@ vhtml 有两类事件，**父组件拿参数的方式不一样**：
 
 ## Popover 气泡卡片
 
-点击或悬停弹出的富内容气泡卡片。
+点击或悬停弹出的富内容气泡卡片。支持原生 Popover + Anchor Positioning 的浏览器自动获得 top-layer、light dismiss 和视口碰撞翻转；其余浏览器保留原 absolute 定位与 outerclick 回退。
 
 ### 基础用法
 
