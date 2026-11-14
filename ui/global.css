@@ -495,6 +495,20 @@ body {
     color-mix(in oklab, var(--v-color-danger) 18%, transparent);
 }
 
+/* 用户交互后才显示原生校验状态；checkValue 已同步 customValidity。 */
+.v-input-wrapper:has(.v-input__inner:user-invalid) {
+  border-color: var(--v-color-danger);
+}
+
+.v-input-wrapper:has(.v-input__inner[required]:user-valid):not(.is-error) {
+  border-color: var(--v-color-success);
+}
+
+.v-input-wrapper:has(.v-input__inner:user-invalid):has(:focus-visible) {
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--v-color-danger) 18%, transparent);
+}
+
 .v-input-wrapper.is-no-border {
   border: none !important;
   background: transparent !important;

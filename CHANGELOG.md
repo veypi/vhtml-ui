@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **input 接入原生表单状态**：基础控件补 `name` 与 `opts.autocomplete`，校验样式使用
+  `:user-invalid` / 必填 `:user-valid`；textarea 支持 `field-sizing: content`，不支持的浏览器
+  保持 rows + 手动 resize。
 - **tooltip 采用原生 Popover + Anchor Positioning**：保留 click/hover、delay 与四方向 API，
   支持时获得 top-layer、Esc/light dismiss 和碰撞翻转，旧浏览器沿用原浮层。
 - **dropdown 采用原生 Popover + Anchor Positioning**：菜单获得 top-layer、light dismiss、Esc
