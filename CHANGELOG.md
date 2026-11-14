@@ -5,6 +5,8 @@
 
 ## 未发布
 
+- **dropdown 采用原生 Popover + Anchor Positioning**：菜单获得 top-layer、light dismiss、Esc
+  与碰撞翻转；items、command 和四种 placement 不变，旧浏览器保留 absolute + outerclick。
 - **popover 采用原生 Popover + Anchor Positioning**：支持时获得 top-layer、light dismiss 与
   `flip-block` / `flip-inline` 碰撞翻转；不支持锚点定位时保留 absolute + outerclick 回退，
   `click` / `hover` 和 placement API 不变。

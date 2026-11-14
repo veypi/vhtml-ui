@@ -834,7 +834,7 @@ vhtml 有两类事件，**父组件拿参数的方式不一样**：
 
 ## Dropdown 下拉菜单
 
-向下弹出的列表。
+向下弹出的列表。原生 Popover + Anchor Positioning 可用时自动获得 top-layer、light dismiss、Esc 关闭和碰撞翻转，其余浏览器保留原交互。
 
 ### 基础用法
 
