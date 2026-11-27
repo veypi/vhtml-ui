@@ -321,13 +321,26 @@ class MessageRuntime {
     document.head.appendChild(style);
   }
 
-  ensureContainer() {
-    if (this.container?.isConnected) {
-      return this.container;
+  // v-dialog 用原生 <dialog>.showModal()，进的是浏览器 top layer：普通 fixed/z-index
+  // 的提示层一定被它盖住，而 popover 虽能画在上面，命中测试仍被 backdrop 抢走（点不到）。
+  // 提示层要压过对话框且可点，只能挂进这个 dialog 内部——同属一个 top layer。
+  topLayerHost() {
+    const dialogs = document.querySelectorAll("dialog[open]");
+    if (dialogs.length === 0) {
+      return null;
     }
-    this.container = document.createElement("div");
-    this.container.className = "vmsg-container";
-    document.body.appendChild(this.container);
+    return dialogs[dialogs.length - 1];
+  }
+
+  ensureContainer() {
+    if (!this.container || !this.container.isConnected) {
+      this.container = document.createElement("div");
+      this.container.className = "vmsg-container";
+    }
+    const host = this.topLayerHost() || document.body;
+    if (this.container.parentElement !== host) {
+      host.appendChild(this.container);
+    }
     return this.container;
   }
 
@@ -549,7 +562,8 @@ class Message {
         dialog.appendChild(body);
         dialog.appendChild(footer);
         overlay.appendChild(dialog);
-        document.body.appendChild(overlay);
+        const overlayHost = this.runtime.topLayerHost() || document.body;
+        overlayHost.appendChild(overlay);
 
         const cleanup = [];
         let settled = false;

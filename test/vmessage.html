@@ -57,7 +57,33 @@ input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancel
 await wait(350);
 assert.equal(promptValue,'value');
 
-document.getElementById('result').textContent = 'PASS：打开时的 Enter 不确认；长按不重复触发；Esc/取消不清空；第二次 Enter 只确认一次；输入法回车不提交。';
+// 回归：模态 dialog（原生 <dialog>.showModal，top layer）打开时，
+// toast / 确认框要挂进 dialog 内部——普通 fixed+z-index 会被 top layer 压住，
+// popover 虽能画在上面却点不到（backdrop 抢走命中测试）。
+const hostDialog = document.createElement('dialog');
+hostDialog.style.cssText = 'position:fixed;inset:0;margin:auto;width:320px;height:200px;border:1px solid #999;';
+document.body.appendChild(hostDialog);
+hostDialog.showModal();
+message.info('toast above dialog');
+await wait(350);
+const toastItem = document.querySelector('.vmsg-item');
+assert.ok(toastItem, 'toast is rendered');
+assert.ok(toastItem.parentElement.parentElement === hostDialog, 'toast container lives inside the open dialog');
+const toastRect = toastItem.getBoundingClientRect();
+const toastHit = document.elementFromPoint(toastRect.left + toastRect.width / 2, toastRect.top + toastRect.height / 2);
+assert.ok(toastHit && toastHit.closest('.vmsg-item'), 'toast is hit-testable above the dialog');
+let confirmedInDialog;
+message.confirm('confirm inside dialog?').then(value => { confirmedInDialog = value; });
+await wait(350);
+const overlay = document.querySelector('.vmsg-overlay');
+assert.ok(overlay && overlay.parentElement === hostDialog, 'confirm overlay lives inside the open dialog');
+document.querySelector('.vmsg-btn-confirm').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+await wait(350);
+assert.equal(confirmedInDialog, true, 'confirm button inside dialog works');
+hostDialog.close();
+hostDialog.remove();
+
+document.getElementById('result').textContent = 'PASS：打开时的 Enter 不确认；长按不重复触发；Esc/取消不清空；第二次 Enter 只确认一次；输入法回车不提交；模态对话框打开时 toast/确认框盖在上方且可点。';
 } catch (error) {
 document.getElementById('result').textContent = 'FAIL: ' + error.message;
 console.error(error);
