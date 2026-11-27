@@ -3,7 +3,15 @@
 版本以 git tag（`vX.Y.Z`）为准，遵循 SemVer。本文只记录已完成变更，未来计划写入
 `docs/development/todo.md`。
 
-## 未发布
+## 0.1.9 — 2026-11-27
+
+- **提示层盖过模态对话框**：`$message` 的 toast 与确认框在 `v-dialog`（原生 `<dialog>.showModal()`
+  的 top layer）打开时改挂到该 dialog 内部。普通 fixed + z-index 一定被 top layer 压住；
+  改用 popover 虽能画在上面，但命中测试仍被 backdrop 抢走（画得到、点不到）。
+
+- **卡片空头部不渲染头部区域**：`<vslot name="header">` 内的空白文本会让 `:empty` 判定失效——
+  既没有 `title` 也没有自定义 header 内容时，头部区域仍占位。去掉插槽内的空白文本后
+  `.v-card-header:empty { display: none }` 随之生效；`header` 插槽优先于 `title` 的语义写进 README。
 
 - **原生浮层视觉修正**：compact dialog 显式清除 border；popover / dropdown / tooltip 的原生
   浮层使用 `overflow: visible`，避免 UA `overflow:auto` 把外置箭头变成滚动条；btn 移除与全局
