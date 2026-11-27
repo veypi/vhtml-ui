@@ -66,9 +66,7 @@
 
 <body>
   <div class="v-card" :class="['is-shadow-' + shadow, { 'is-bordered': bordered }]">
-    <vslot name="header" class="v-card-header">
-      <span v-if="title">{{ title }}</span>
-    </vslot>
+    <vslot name="header" class="v-card-header"><span v-if="title">{{ title }}</span></vslot>
     <div class="v-card-body">
       <vslot></vslot>
     </div>
