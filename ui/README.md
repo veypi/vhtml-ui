@@ -28,7 +28,7 @@ AI 在平台上可直接用云端指令 `curl /v/README.md` 查询本文档（`e
 | 分类 | 组件 |
 | --- | --- |
 | 操作与展示 | [Button](#button-按钮) · [Card](#card-卡片) · [Tag](#tag-标签) · [Badge](#badge-徽标) · [Avatar](#avatar-头像) |
-| 数据输入 | [Input](#input-输入框) · [Form](#form-表单) |
+| 数据输入 | [Input](#input-输入框) · [Form](#form-表单) · [JSON Form](#json-form-表单) |
 | 状态反馈 | [Alert](#alert-警告提示) · [Spinner](#spinner-加载) · [Skeleton](#skeleton-骨架屏) · [Empty](#empty-空状态) · [$message](#message-全局消息) |
 | 导航与结构 | [Tabs](#tabs-标签页) · [Sidebar](#sidebar-侧边栏) · [Breadcrumb](#breadcrumb-面包屑) · [Pagination](#pagination-分页) · [Tree](#tree-树形组件) |
 | 浮层与弹窗 | [Tooltip](#tooltip-文字提示) · [Popover](#popover-气泡卡片) · [Dialog](#dialog-对话框) · [Dropdown](#dropdown-下拉菜单) |
@@ -368,6 +368,100 @@ vhtml 有两类事件，**父组件拿参数的方式不一样**：
 | 插槽名  | 说明                                   |
 | ------- | -------------------------------------- |
 | actions | 操作按钮区（默认渲染提交/重置按钮）    |
+
+## JSON Form 表单
+
+根据**标准 JSON Schema 2020-12** 编辑一个 JSON 对象；可选 UI Schema 只负责控件、顺序和条件展示。
+后端可复用 `github.com/veypi/vhtml-ui/jsonform` 做权威校验，前端只提供即时基础校验。
+
+### 基础用法
+
+```html
+<v-json-form ref="form" :schema="schema" :ui-schema="uiSchema" v:value="value"></v-json-form>
+<v-btn @click="save">保存</v-btn>
+
+<script setup>
+  value = {}
+  schema = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      mode: { type: "string", title: "接入模式", default: "ws", enum: ["ws", "webhook"] },
+      token: { type: "string", title: "事件令牌", writeOnly: true },
+      max_text_len: { type: "integer", default: 2000, minimum: 1 },
+    },
+    allOf: [{
+      if: { properties: { mode: { const: "webhook" } }, required: ["mode"] },
+      then: { required: ["token"] },
+    }],
+  }
+  uiSchema = {
+    order: ["mode", "token", "max_text_len"],
+    fields: {
+      mode: { widget: "select", option_labels: { ws: "长连接", webhook: "Webhook" } },
+      token: { show_if: { name: "mode", equals: "webhook" } },
+      max_text_len: { advanced: true },
+    },
+  }
+
+  save = () => {
+    const result = $refs.form.$data.validate()
+    if (!result.valid) return
+    // 将 result.value 交给业务 API；后端仍须执行权威校验。
+  }
+</script>
+```
+
+未提供 UI Schema 时，boolean 使用 switch，enum 使用 select，integer/number 使用数字输入框，
+object/array/未声明类型使用 JSON 编辑器，其余 string 使用普通输入框。
+
+### Props
+
+| 参数 | 说明 | 类型 | 默认值 |
+| --- | --- | --- | --- |
+| schema | 自包含的 JSON Schema 2020-12 对象声明 | Object | - |
+| ui-schema | 可选展示声明 | Object | {} |
+| value | JSON 对象，支持 `v:value` | Object | {} |
+| readonly | 整体只读；字段标准 `readOnly` 同样生效 | Boolean | false |
+| disabled | 整体禁用 | Boolean | false |
+
+UI Schema 支持 `order` 和 `fields`；字段项支持 `widget`、`placeholder`、`option_labels`、
+`show_if`、`group`、`advanced`、`rows`、`title_key`、`description_key`。数组字符串/数字枚举可显式
+使用 `widget: "checkbox"`，其选项声明在标准 `items.enum` 中。
+动态翻译 key 由业务方提供，建议使用 `_` 前缀避免 i18n 扫描误判。
+
+### Events
+
+| 事件名 | 说明 | 回调参数 |
+| --- | --- | --- |
+| v-update | 字段值或规范结果更新；用于无法使用静态 `v:value` 路径的动态分组 | value |
+
+### Methods
+
+`validate()` 返回 `{valid, value, errors}`。它物化默认值、移除条件隐藏字段并执行基础校验；
+仅当 `valid=true` 时更新绑定值。JSON 草稿非法或字段校验失败时不会生成可保存结果。
+
+### 后端
+
+```go
+form, err := jsonform.Compile(jsonform.Schema(schema))
+if err != nil { /* Schema 在注册或加载时暴露错误 */ }
+value, err := form.Parse(input, jsonform.ParseOptions{MaterializeDefaults: true})
+```
+
+`Parse` 深拷贝输入，数字使用 `json.Number`；`Validate` 只校验且不改值。后端不读取 UI Schema，
+不做字符串/数字/布尔之间的隐式转换。额外字段由标准 `additionalProperties` 控制。
+前端 integer 编辑仅接受 JS 安全整数；后端仍按标准支持任意精度 JSON integer。
+组件已物化默认值并移除隐藏字段时，后端使用 `Validate` 或 `Parse(..., MaterializeDefaults:false)`，
+避免把隐藏字段的默认值重新补回。
+
+### 语义边界
+
+- `required` 只检查缺席；`false`、`0`、`""` 都是实际值，`null` 是否合法由 `type` 决定。
+- 默认值只补缺席字段；前端提交时物化，后端由调用方决定是否物化。
+- `show_if` 只控制显示，条件必填使用标准 `if/then`；后端不根据 UI 条件删值。
+- `writeOnly` 只是标准注解，不构成安全边界；密钥不读回、加密、轮换和留空不变由业务层负责。
+- 远程 `$ref` 被后端拒绝；标题、说明和选项文案始终按纯文本渲染。
 
 ## Card 卡片
 

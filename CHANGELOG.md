@@ -3,6 +3,20 @@
 版本以 git tag（`vX.Y.Z`）为准，遵循 SemVer。本文只记录已完成变更，未来计划写入
 `docs/development/todo.md`。
 
+## 0.2.0 — 2026-12-05
+
+- **新增标准 JSON Schema 表单**：`<v-json-form>` 使用 JSON Schema 2020-12 与可选 UI Schema
+  生成对象配置表单，支持类型化输出、默认值、条件显示、高级字段和 JSON 草稿校验；新增纯 Go
+  `jsonform` 包复用同一标准做后端权威校验，禁止外部 Schema 引用并返回不携带输入值的结构化错误。
+  UI Schema 新增 `widget: "checkbox"`，用于标准 `array + items.enum` 的多选控件，保留选项原始类型。
+
+- **提示层在宿主对话框关闭后自动迁出**：`<v-dialog>` 的原生 `<dialog>` 未 `open` 时是
+  `display:none`，提示层留在其中会跟着一起隐藏——典型场景是从右键菜单（本身就是 v-dialog）
+  弹 prompt，菜单一关提示就没了。现在提示层宿主关闭时迁到下一个打开的对话框或 `body`。
+
+- **password 输入框可切换明文**：`type="password"` 增加眼睛按钮切换明文/密文，键盘可操作；
+  同时修正 Chrome 自动填充时背景与文字色被浏览器接管的问题（`-webkit-autofill` 覆盖）。
+
 ## 0.1.9 — 2026-11-27
 
 - **提示层盖过模态对话框**：`$message` 的 toast 与确认框在 `v-dialog`（原生 `<dialog>.showModal()`

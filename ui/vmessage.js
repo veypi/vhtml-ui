@@ -297,6 +297,7 @@ class MessageRuntime {
   constructor() {
     this.container = null;
     this.messageTimers = new WeakMap();
+    this.hostDisposes = new WeakMap();
   }
 
   ensureReady() {
@@ -332,15 +333,36 @@ class MessageRuntime {
     return dialogs[dialogs.length - 1];
   }
 
+  // 挂到顶层宿主（top layer 的 <dialog>），宿主关闭时迁到下一个宿主或 body。
+  // 原生 dialog 未 open 时是 display:none，提示层留在里面等于被一起藏起来——
+  // 典型场景：从右键菜单（本身就是 v-dialog）里弹 prompt，菜单一关，提示就没了。
+  mountInTopLayer(node) {
+    const host = this.topLayerHost() || document.body;
+    if (node.parentElement !== host) host.appendChild(node);
+    if (this.hostDisposes.has(node)) {
+      this.hostDisposes.get(node)();
+    }
+    if (host === document.body || host.tagName !== "DIALOG") {
+      this.hostDisposes.set(node, () => {});
+      return () => {};
+    }
+    const onClose = () => {
+      if (!node.isConnected) return;
+      const next = this.topLayerHost() || document.body;
+      if (node.parentElement !== next) next.appendChild(node);
+    };
+    host.addEventListener("close", onClose);
+    const dispose = () => host.removeEventListener("close", onClose);
+    this.hostDisposes.set(node, dispose);
+    return dispose;
+  }
+
   ensureContainer() {
     if (!this.container || !this.container.isConnected) {
       this.container = document.createElement("div");
       this.container.className = "vmsg-container";
     }
-    const host = this.topLayerHost() || document.body;
-    if (this.container.parentElement !== host) {
-      host.appendChild(this.container);
-    }
+    this.mountInTopLayer(this.container);
     return this.container;
   }
 
@@ -562,10 +584,10 @@ class Message {
         dialog.appendChild(body);
         dialog.appendChild(footer);
         overlay.appendChild(dialog);
-        const overlayHost = this.runtime.topLayerHost() || document.body;
-        overlayHost.appendChild(overlay);
 
         const cleanup = [];
+        // 宿主 dialog 关闭时提示层自动迁走（见 MessageRuntime.mountInTopLayer）。
+        cleanup.push(this.runtime.mountInTopLayer(overlay));
         let settled = false;
 
         const finalize = (callback) => {
